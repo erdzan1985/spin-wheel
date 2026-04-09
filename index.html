@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="mk" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spin &amp; Win</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&amp;family=Space+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { font-family: 'Outfit', sans-serif; }
+
+    /* LANDING PAGE */
+    #landing-page {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      padding: 20px;
+    }
+
+    .landing-container {
+      text-align: center;
+      max-width: 600px;
+    }
+
+    .landing-title {
+      font-size: 3em;
+      font-weight: 900;
+      color: white;
+      margin-bottom: 20px;
+      text-shadow: 0 0 30px rgba(255,200,0,0.3);
+    }
+
+    .landing-cta {
+      display: inline-block;
+      padding: 18px 50px;
+      background: linear-gradient(135deg, #ffd93d, #ff9a3c);
+      border: none;
+      border-radius: 16px;
+      color: #1a1a2e;
+      font-weight: 900;
+      font-size: 1.3em;
+      cursor: pointer;
+      transition: brightness 0.2s, transform 0.2s;
+      box-shadow: 0 15px 40px rgba(255,153,60,0.4);
+    }
+
+    .landing-cta:hover {
+      filter: brightness(1.15);
+      transform: translateY(-3px);
+    }
+
+    .landing-cta:active {
+      transform: translateY(-1px);
+    }
+
+    /* POPUP OVERLAY */
+    .popup-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .popup-overlay.show {
+      display: flex;
+    }
+
+    .popup-container {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 24px;
+      padding: 40px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      backdrop-filter: blur(12px);
+      animation: popupSlideIn 0.3s ease-out;
+      position: relative;
+    }
+
+    @keyframes popupSlideIn {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.5);
+      cursor: pointer;
+      font-size: 24px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+
+    .close-btn:hover {
+      color: white;
+    }
+
+    .popup-title {
+      font-size: 2.2em;
+      font-weight: 900;
+      color: white;
+      margin-bottom: 8px;
+      text-shadow: 0 0 30px rgba(255,200,0,0.3);
+    }
+
+    .popup-subtitle {
+      font-size: 0.95em;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 25px;
+    }
+
+    /* WHEEL */
+    .wheel-container {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 0 auto 25px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 40px 80px rgba(0,0,0,0.8)) drop-shadow(0 0 60px rgba(255,200,0,0.4));
+      border-radius: 50%;
+      transition: none;
+    }
+
+    canvas.spinning {
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 28px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    }
+
+    .wheel-float {
+      animation: wheelFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes wheelFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* SPIN BUTTON */
+    .spin-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #ffd93d, #ff9a3c);
+      border: none;
+      border-radius: 12px;
+      color: #1a1a2e;
+      font-weight: 900;
+      font-size: 1.1em;
+      cursor: pointer;
+      transition: brightness 0.2s;
+      box-shadow: 0 0 30px rgba(255,200,0,0.5);
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .spin-btn.pulse-glow {
+      animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(255,200,0,0.4); }
+      50% { box-shadow: 0 0 40px rgba(255,200,0,0.8); }
+    }
+
+    /* RESULT */
+    .result {
+      display: none;
+      margin-top: 25px;
+      padding: 20px;
+      background: rgba(255,217,61,0.1);
+      border-radius: 12px;
+      border: 2px dashed #ffd93d;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result-title {
+      font-size: 1.8em;
+      color: white;
+      margin-bottom: 10px;
+      font-weight: 900;
+    }
+
+    .result-prize {
+      font-size: 1.1em;
+      color: #ffd93d;
+      margin: 10px 0;
+      font-weight: 600;
+    }
+
+    .code-box {
+      background: rgba(0,0,0,0.3);
+      border: 2px solid #ffd93d;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 900;
+      color: #ffd93d;
+      letter-spacing: 3px;
+      margin: 15px 0;
+      font-size: 1em;
+    }
+
+    .copy-btn {
+      background: rgba(255,200,0,0.2);
+      border: 2px solid #ffd93d;
+      color: #ffd93d;
+      padding: 10px 16px;
+      font-size: 0.9em;
+      margin-top: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+      font-weight: 600;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255,200,0,0.3);
+    }
+
+    /* CONFETTI */
+    .confetti-piece {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+      animation: confettiFall 2.5s ease-in forwards;
+      z-index: 999;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+  </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body><!-- LANDING PAGE -->
+  <div id="landing-page" class="landing-page">
+   <div class="landing-container">
+    <h1 id="cta-headline" class="landing-title">🎡 Вртете и добивајте попусти!</h1><button id="open-wheel-btn" class="landing-cta" onclick="openWheel()">🎡 Отвори тркалото</button>
+   </div>
+  </div><!-- POPUP -->
+  <div id="popupOverlay" class="popup-overlay">
+   <div class="popup-container"><button class="close-btn" onclick="closeWheel()">✕</button>
+    <h1 id="popup-title" class="popup-title">ВРТЕТЕ И ДОБИВАЈТЕ!</h1>
+    <p id="popup-subtitle" class="popup-subtitle">Опробајте со среќа за исклучителен попуст</p><!-- WHEEL -->
+    <div class="wheel-container wheel-float">
+     <div class="wheel-pointer">
+      👇
+     </div>
+     <canvas id="wheel" width="280" height="280"></canvas>
+    </div><!-- SPIN BTN --> <button id="spinBtn" class="spin-btn pulse-glow" onclick="startSpin()">ВРТЕТЕ СЕГА</button> <!-- RESULT -->
+    <div id="result" class="result">
+     <div class="result-title" id="resultMsg">
+      🎉 Честитки!
+     </div>
+     <div class="result-prize" id="prize"></div>
+     <div class="code-box" id="code"></div><button class="copy-btn" onclick="copyCode()">📋 Копирај код</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      main_title: 'ВРТЕТЕ И ДОБИВАЈТЕ!',
+      subtitle_text: 'Опробајте со среќа за исклучителен попуст',
+      button_text: 'ВРТЕТЕ СЕГА',
+      cta_headline: '🎡 Вртете и добивајте попусти!',
+      prize_1: '500МКД',
+      prize_2: '1000МКД',
+      prize_3: '2000МКД',
+      prize_4: '5000МКД',
+      prize_5: 'ДУПЛИРАЈ ИЗНОС',
+      prize_6: '10000МКД',
+      win_message: '🎉 ЧЕСТИТКИ!',
+      voucher_code: 'BREVO',
+      background_color: '#302b63',
+      surface_color: '#ffd93d',
+      text_color: '#ffffff',
+      primary_action_color: '#ffd93d',
+      secondary_action_color: '#ff6b6b',
+      font_family: 'Outfit',
+      font_size: 16
+    };
+
+    const segmentColors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff922b','#cc5de8'];
+    let prizes = [];
+    let canvasCtx = null;
+    let rotation = 0;
+    let isSpinning = false;
+    let multiplierActive = false;
+
+    function getPrizes(cfg) {
+      return [
+        cfg.prize_1 || defaultConfig.prize_1,
+        cfg.prize_2 || defaultConfig.prize_2,
+        cfg.prize_3 || defaultConfig.prize_3,
+        cfg.prize_4 || defaultConfig.prize_4,
+        cfg.prize_5 || defaultConfig.prize_5,
+        cfg.prize_6 || defaultConfig.prize_6
+      ];
+    }
+
+    function drawWheel() {
+      const canvas = document.getElementById('wheel');
+      const ctx = canvas.getContext('2d');
+      const centerX = 140, centerY = 140, radius = 135;
+      const sliceAngle = (Math.PI * 2) / prizes.length;
+
+      ctx.clearRect(0, 0, 280, 280);
+
+      for (let i = 0; i < prizes.length; i++) {
+        const startAngle = i * sliceAngle - Math.PI / 2;
+
+        // Draw slice
+        ctx.fillStyle = segmentColors[i % segmentColors.length];
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+        ctx.lineTo(centerX, centerY);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Draw text
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10px Outfit, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 3;
+        let label = prizes[i];
+        if (label.toLowerCase().includes('дуплирај')) {
+          ctx.font = 'bold 8px Outfit, sans-serif';
+          label = 'ДУПЛИРАЈ';
+        } else if (label.length > 12) {
+          label = label.slice(0,10) + '…';
+        }
+        ctx.fillText(label, radius - 20, 4);
+        ctx.restore();
+      }
+
+      // Border
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    function openWheel() {
+      document.getElementById('popupOverlay').classList.add('show');
+      if (!canvasCtx) {
+        const canvas = document.getElementById('wheel');
+        canvasCtx = canvas.getContext('2d');
+        drawWheel();
+      }
+    }
+
+    function closeWheel() {
+      document.getElementById('popupOverlay').classList.remove('show');
+    }
+
+    function startSpin() {
+      if (isSpinning) return;
+      isSpinning = true;
+      document.getElementById('spinBtn').disabled = true;
+      document.getElementById('spinBtn').classList.remove('pulse-glow');
+      document.getElementById('result').classList.remove('show');
+
+      let winIndex;
+      if (!multiplierActive) {
+        winIndex = 4;
+        multiplierActive = true;
+      } else {
+        winIndex = 5;
+        multiplierActive = false;
+      }
+
+      const n = prizes.length;
+      const arc = 360 / n;
+      const segCenter = winIndex * arc;
+      const targetAngle = 360 - segCenter;
+      const spins = 5 + Math.floor(Math.random() * 3);
+      const finalRotation = rotation + spins * 360 + (targetAngle - (rotation % 360) + 360) % 360;
+
+      const canvas = document.getElementById('wheel');
+      canvas.classList.add('spinning');
+      canvas.style.transform = `rotate(${finalRotation}deg)`;
+      rotation = finalRotation;
+
+      setTimeout(() => {
+        canvas.classList.remove('spinning');
+        isSpinning = false;
+        showResult(winIndex);
+      }, 4000);
+    }
+
+    function showResult(idx) {
+      const cfg = window.elementSdk?.config || defaultConfig;
+      const prizeText = prizes[idx];
+      const isMultiplier = prizeText.toLowerCase().includes('дуплирај');
+
+      const resultMsg = document.getElementById('resultMsg');
+      const prizeDiv = document.getElementById('prize');
+      const resultDiv = document.getElementById('result');
+      const btn = document.getElementById('spinBtn');
+
+      if (isMultiplier) {
+        resultMsg.textContent = '🎁 Доделена Ви е способност за дуплирање!';
+        prizeDiv.textContent = 'Вртете уште еднаш';
+        resultDiv.classList.add('show');
+        btn.disabled = false;
+        btn.classList.add('pulse-glow');
+      } else {
+        resultMsg.textContent = cfg.win_message || defaultConfig.win_message;
+        prizeDiv.textContent = 'Добивате: ' + prizeText;
+        const prefix = cfg.voucher_code || defaultConfig.voucher_code;
+        const code = prefix + '-' + Math.random().toString(36).substring(2,7).toUpperCase();
+        document.getElementById('code').textContent = code;
+        resultDiv.classList.add('show');
+        launchConfetti();
+      }
+    }
+
+    function copyCode() {
+      const code = document.getElementById('code').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✓ Копирано!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      });
+    }
+
+    function launchConfetti() {
+      const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff922b','#cc5de8','#fff'];
+      for (let i = 0; i < 60; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.top = '-10px';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        piece.style.animationDelay = Math.random() * 0.8 + 's';
+        piece.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3500);
+      }
+    }
+
+    function applyConfig(cfg) {
+      const c = key => cfg[key] || defaultConfig[key];
+
+      document.getElementById('cta-headline').textContent = c('cta_headline');
+      document.getElementById('popup-title').textContent = c('main_title');
+      document.getElementById('popup-subtitle').textContent = c('subtitle_text');
+      document.getElementById('spinBtn').textContent = c('button_text');
+      document.getElementById('resultMsg').textContent = c('win_message');
+
+      prizes = getPrizes(cfg);
+      drawWheel();
+
+      const bg = c('background_color');
+      const surface = c('surface_color');
+      const text = c('text_color');
+      const primary = c('primary_action_color');
+      const secondary = c('secondary_action_color');
+
+      document.getElementById('landing-page').style.background = `linear-gradient(135deg, ${bg} 0%, ${bg}ee 50%, ${bg}cc 100%)`;
+      document.getElementById('cta-headline').style.color = text;
+      document.getElementById('landing-cta').style.background = `linear-gradient(135deg, ${primary}, ${secondary})`;
+      document.getElementById('popup-title').style.color = text;
+      document.getElementById('popup-subtitle').style.color = text + '99';
+      document.getElementById('spinBtn').style.background = `linear-gradient(135deg, ${primary}, ${secondary})`;
+      document.getElementById('resultMsg').style.color = text;
+      document.getElementById('prize').style.color = surface;
+
+      const font = c('font_family');
+      const baseSize = c('font_size');
+      document.body.style.fontFamily = `${font}, Outfit, sans-serif`;
+      document.getElementById('cta-headline').style.fontSize = baseSize * 2.2 + 'px';
+      document.getElementById('popup-title').style.fontSize = baseSize * 2 + 'px';
+      document.getElementById('spinBtn').style.fontSize = baseSize * 1.125 + 'px';
+    }
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (cfg) => applyConfig(cfg),
+      mapToCapabilities: (cfg) => ({
+        recolorables: [
+          { get: () => cfg.background_color || defaultConfig.background_color, set: v => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+          { get: () => cfg.surface_color || defaultConfig.surface_color, set: v => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+          { get: () => cfg.text_color || defaultConfig.text_color, set: v => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+          { get: () => cfg.primary_action_color || defaultConfig.primary_action_color, set: v => { cfg.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }},
+          { get: () => cfg.secondary_action_color || defaultConfig.secondary_action_color, set: v => { cfg.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }}
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => cfg.font_family || defaultConfig.font_family,
+          set: v => { cfg.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => cfg.font_size || defaultConfig.font_size,
+          set: v => { cfg.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (cfg) => new Map([
+        ['cta_headline', cfg.cta_headline || defaultConfig.cta_headline],
+        ['main_title', cfg.main_title || defaultConfig.main_title],
+        ['subtitle_text', cfg.subtitle_text || defaultConfig.subtitle_text],
+        ['button_text', cfg.button_text || defaultConfig.button_text],
+        ['prize_1', cfg.prize_1 || defaultConfig.prize_1],
+        ['prize_2', cfg.prize_2 || defaultConfig.prize_2],
+        ['prize_3', cfg.prize_3 || defaultConfig.prize_3],
+        ['prize_4', cfg.prize_4 || defaultConfig.prize_4],
+        ['prize_5', cfg.prize_5 || defaultConfig.prize_5],
+        ['prize_6', cfg.prize_6 || defaultConfig.prize_6],
+        ['win_message', cfg.win_message || defaultConfig.win_message],
+        ['voucher_code', cfg.voucher_code || defaultConfig.voucher_code]
+      ])
+    });
+
+    // Init
+    prizes = getPrizes(defaultConfig);
+    lucide.createIcons();
+
+    // Close popup when clicking outside
+    document.getElementById('popupOverlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('popupOverlay')) {
+        closeWheel();
+      }
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e9901e1700a3244',t:'MTc3NTczMjQxOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
